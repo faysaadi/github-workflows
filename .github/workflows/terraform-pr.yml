@@ -1,0 +1,60 @@
+name: Terraform pull request
+
+# Checks the code and shows what would change. Changes nothing in Azure.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Environment to plan, such as prod. Picks the files in envs/
+        type: string
+        required: true
+      working_directory:
+        description: Folder with the Terraform code
+        type: string
+        default: .
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # lets the job sign in to Azure without a password
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    env:
+      ARM_USE_OIDC: true
+      # The repository secret: the plan login.
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ENVIRONMENT: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.1
+
+      - name: Format
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -input=false -lockfile=readonly -backend-config="envs/$ENVIRONMENT.backend.hcl"
+
+      - name: Validate
+        run: terraform validate
+
+      # The plan login can only read the state, so it can't lock it.
+      - name: Plan
+        run: terraform plan -input=false -lock=false -var-file="envs/$ENVIRONMENT.tfvars"

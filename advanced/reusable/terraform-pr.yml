@@ -1,0 +1,75 @@
+name: Terraform pull request
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Environment to use, such as prod
+        type: string
+        required: true
+      working_directory:
+        description: Folder with the Terraform root module
+        type: string
+        default: .
+    secrets:
+      AZURE_PLAN_CLIENT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/terraform-validate.yml
+    with:
+      working_directory: ${{ inputs.working_directory }}
+
+  plan:
+    needs: validate
+    # Forks don't get secrets or an OIDC token, so a plan can't run there.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/terraform-plan.yml
+    with:
+      environment: ${{ inputs.environment }}
+      working_directory: ${{ inputs.working_directory }}
+    secrets:
+      AZURE_PLAN_CLIENT_ID: ${{ secrets.AZURE_PLAN_CLIENT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+  comment:
+    name: Comment plan
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan-summary-${{ inputs.environment }}
+
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = `<!-- terraform-plan-comment ${process.env.ENVIRONMENT} -->`;
+            const body = `${marker}\n${fs.readFileSync('plan.md', 'utf8')}`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
