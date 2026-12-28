@@ -1,0 +1,45 @@
+name: Release
+
+# Tags the next version of the calling repository and creates a GitHub release for it.
+# Call it on pushes to main. The calling job must grant `contents: write`.
+
+on:
+  workflow_call:
+    inputs:
+      paths:
+        description: Only release when one of these changed since the last version. Separate them with spaces
+        type: string
+        default: "."
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push the tag and create the release
+    concurrency: tag-next-version # one at a time per repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all history and tags
+
+      - name: Release the next version
+        env:
+          PATHS: ${{ inputs.paths }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -ra paths <<< "$PATHS"
+          latest=$(git tag --list --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ -z "$latest" ]; then
+            next=v1.0.0
+          elif git diff --quiet "$latest" HEAD -- "${paths[@]}"; then
+            echo "Nothing to release, no relevant changes since $latest" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          else
+            next="${latest%.*}.$((${latest##*.} + 1))"
+          fi
+          git tag "$next"
+          git push origin "$next"
+          gh release create "$next" --verify-tag --generate-notes
+          echo "Released $next" | tee -a "$GITHUB_STEP_SUMMARY"
