@@ -47,7 +47,7 @@ the reason inside it:
 
 ## Releasing any repository
 
-`release.yml` tags the next version and creates a GitHub release with a list of changes. For example, in a repository
+`github-release.yml` tags the next version and creates a GitHub release with a list of changes. For example, in a repository
 with a Terraform module:
 
 ```yaml
@@ -63,7 +63,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: faysaadi/github-workflows/.github/workflows/release.yml@v1.0.0
+    uses: faysaadi/github-workflows/.github/workflows/github-release.yml@v1.0.2
     with:
       paths: "*.tf" # optional, only release when these changed. Everything by default
 ```
@@ -77,7 +77,7 @@ jobs:
 
 ## Releasing this repository
 
-This repository uses `release.yml` too, whenever a reusable workflow changes. Callers pin a tag, so they only get the
+This repository uses `github-release.yml` too, whenever a reusable workflow changes. Callers pin a tag, so they only get the
 change when you update the version in their workflows. Tag a new major version yourself if callers have to adapt, for
 example to a new required secret.
 

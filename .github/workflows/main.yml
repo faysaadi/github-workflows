@@ -17,6 +17,6 @@ jobs:
     needs: lint
     permissions:
       contents: write
-    uses: ./.github/workflows/release.yml
+    uses: ./.github/workflows/github-release.yml
     with:
-      paths: .github/workflows/terraform-*.yml .github/workflows/actionlint.yml .github/workflows/release.yml
+      paths: .github/workflows/terraform-*.yml .github/workflows/actionlint.yml .github/workflows/github-release.yml
