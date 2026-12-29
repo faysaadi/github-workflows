@@ -1,3 +1,5 @@
+[![Pull request](https://github.com/faysaadi/github-workflows/actions/workflows/pr.yml/badge.svg)](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml)
+
 # github-workflows
 
 Reusable GitHub Actions workflows.
@@ -47,7 +49,8 @@ the reason inside it:
 
 ## Releasing any repository
 
-`github-release.yml` tags the next version and creates a GitHub release with a list of changes. For example, in a repository
+`github-release.yml` tags the next version and creates a GitHub release with a list of changes. For example, in a
+repository
 with a Terraform module:
 
 ```yaml
@@ -77,7 +80,8 @@ jobs:
 
 ## Releasing this repository
 
-This repository uses `github-release.yml` too, whenever a reusable workflow changes. Callers pin a tag, so they only get the
+This repository uses `github-release.yml` too, whenever a reusable workflow changes. Callers pin a tag, so they only get
+the
 change when you update the version in their workflows. Tag a new major version yourself if callers have to adapt, for
 example to a new required secret.
 
