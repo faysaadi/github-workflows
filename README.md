@@ -1,4 +1,4 @@
-[![Pull request](https://github.com/faysaadi/github-workflows/actions/workflows/pr.yml/badge.svg)](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml)
+[![Release main](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml/badge.svg)](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml)
 
 # github-workflows
 
