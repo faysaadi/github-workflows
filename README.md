@@ -20,9 +20,8 @@ then also needs `pull-requests: write`. The subscription, tenant and client IDs 
 see
 the repository can read the rest.
 
-Checkov only reports by default, in the summary of the run. Many of its rules ask for paid features that a prototype
-doesn't need. Pass `checkov_blocks: true` to make it fail instead. To skip a rule for one resource, put a comment with
-the reason inside it:
+`terraform-validate.yml` fails if any of its checks does. Many Checkov rules ask for paid features that a prototype
+doesn't need. To skip a rule for one resource, put a comment with the reason inside it:
 
 ```hcl
 #checkov:skip=CKV_AZURE_206:The state doesn't need to survive a regional outage
