@@ -11,18 +11,18 @@ on:
         type: string
         default: "."
 
-permissions: {}
+permissions: { }
 
 jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to push the tag and create the release
-    concurrency: tag-next-version # one at a time per repository
+      contents: write
+    concurrency: tag-next-version
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # all history and tags
+          fetch-depth: 0
 
       - name: Release the next version
         env:

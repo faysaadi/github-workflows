@@ -4,28 +4,46 @@ Reusable GitHub Actions workflows.
 
 ## Terraform on Azure
 
-| Workflow | Does |
-|---|---|
-| `terraform-pr.yml` | Checks the code and shows the plan in the job log |
-| `terraform-deploy.yml` | Plans and applies, without approval |
+| Workflow                 | Does                                                                         |
+|--------------------------|------------------------------------------------------------------------------|
+| `terraform-validate.yml` | Checks the code: `fmt`, `validate`, TFLint and Checkov. Needs no Azure login |
+| `terraform-plan.yml`     | Shows the plan in the job log, and in a pull request comment if you want     |
+| `terraform-deploy.yml`   | Plans and applies                                                            |
 
-Callers must grant `contents: read` and `id-token: write`. See `azure-terraform-shared` for a complete example.
+`terraform-plan.yml` and `terraform-deploy.yml` need `contents: read` and `id-token: write` from the caller. See
+`azure-terraform-shared` for a complete example.
 
-A version with approval, encrypted plans, pull request comments and drift checks is in [advanced](advanced/README.md).
+With `comment: true`, `terraform-plan.yml` posts the plan on the pull request and updates that comment on every push. It
+then also needs `pull-requests: write`. The subscription, tenant and client IDs are removed first, but anyone who can
+see
+the repository can read the rest.
+
+Checkov only reports by default, in the summary of the run. Many of its rules ask for paid features that a prototype
+doesn't need. Pass `checkov_blocks: true` to make it fail instead. To skip a rule for one resource, put a comment with
+the reason inside it:
+
+```hcl
+#checkov:skip=CKV_AZURE_206:The state doesn't need to survive a regional outage
+```
 
 ### What the calling repository needs
 
-- `envs/<environment>.tfvars` and `envs/<environment>.backend.hcl`, next to the Terraform code
+- With more than one environment: `envs/<environment>.tfvars` and `envs/<environment>.backend.hcl` for each, next to the
+  Terraform code. Without an `envs/` folder, the defaults in the code are used
 - A committed `.terraform.lock.hcl`
 - An entry in `all_projects` in `azure-terraform-bootstrap`
 - A GitHub environment `<environment>`, limited to `main`
 - These secrets:
 
-| Secret | Where |
-|---|---|
-| `AZURE_CLIENT_ID` (plan login) | Repository |
-| `AZURE_CLIENT_ID` (deploy login) | `<environment>` environment, where it replaces the repository's |
-| `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID` | Repository |
+| Secret                                     | Where                                                           |
+|--------------------------------------------|-----------------------------------------------------------------|
+| `AZURE_CLIENT_ID` (plan login)             | Repository                                                      |
+| `AZURE_CLIENT_ID` (deploy login)           | `<environment>` environment, where it replaces the repository's |
+| `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID` | Repository                                                      |
+
+## Linting workflows
+
+`actionlint.yml` checks the workflows of the repository that calls it. It has no inputs and needs no secrets.
 
 ## Releasing any repository
 
@@ -39,7 +57,7 @@ on:
   push:
     branches: [ main ]
 
-permissions: {}
+permissions: { }
 
 jobs:
   release:

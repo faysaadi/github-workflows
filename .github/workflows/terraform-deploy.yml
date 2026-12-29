@@ -29,7 +29,6 @@ jobs:
   deploy:
     name: Plan and apply
     runs-on: ubuntu-latest
-    # Azure only accepts the deploy login from this GitHub environment. Its AZURE_CLIENT_ID replaces the repository's.
     environment: ${{ inputs.environment }}
     env:
       ARM_USE_OIDC: true
@@ -45,13 +44,21 @@ jobs:
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: 1.16.1
+          terraform_version: 1.17.3
+
+      # Without an envs/ folder, the defaults in the code are used. With one, each environment needs its files there.
+      - name: Select the environment's files
+        run: |
+          if [ -d envs ]; then
+            echo "TF_CLI_ARGS_init=-backend-config=envs/$ENVIRONMENT.backend.hcl" >> "$GITHUB_ENV"
+            echo "TF_CLI_ARGS_plan=-var-file=envs/$ENVIRONMENT.tfvars" >> "$GITHUB_ENV"
+          fi
 
       - name: Init
-        run: terraform init -input=false -lockfile=readonly -backend-config="envs/$ENVIRONMENT.backend.hcl"
+        run: terraform init -input=false -lockfile=readonly
 
       - name: Plan
-        run: terraform plan -input=false -var-file="envs/$ENVIRONMENT.tfvars" -out=tfplan
+        run: terraform plan -input=false -out=tfplan
 
       - name: Apply
         run: terraform apply -input=false tfplan
