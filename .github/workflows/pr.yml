@@ -1,0 +1,12 @@
+name: Pull request
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    uses: ./.github/workflows/actionlint.yml

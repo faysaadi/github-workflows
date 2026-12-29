@@ -1,0 +1,77 @@
+name: Terraform validate
+
+# Checks the code without signing in to Azure, so it needs no secrets.
+
+on:
+  workflow_call:
+    inputs:
+      directories:
+        description: Folders with Terraform code to check. Separate them with spaces
+        type: string
+        default: .
+      checkov_blocks:
+        description: Fail when Checkov finds something. By default it only reports
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    env:
+      DIRECTORIES: ${{ inputs.directories }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+
+      - name: Format
+        run: terraform fmt -check -diff -recursive
+
+      - name: Validate
+        if: ${{ !cancelled() }}
+        run: |
+          read -ra directories <<< "$DIRECTORIES"
+          for directory in "${directories[@]}"; do
+            echo "== $directory"
+            terraform -chdir="$directory" init -backend=false -input=false
+            terraform -chdir="$directory" validate
+          done
+
+      - name: TFLint
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          config="$PWD/.tflint.hcl"
+          tflint --init --config="$config"
+          read -ra directories <<< "$DIRECTORIES"
+          for directory in "${directories[@]}"; do
+            echo "== $directory"
+            tflint --chdir="$directory" --config="$config"
+          done
+
+      - name: Checkov 3.4.20
+        if: ${{ !cancelled() }}
+        env:
+          SOFT_FAIL: ${{ !inputs.checkov_blocks }}
+        run: |
+          options=(--directory . --framework terraform --compact --quiet)
+          if [ "$SOFT_FAIL" = true ]; then options+=(--soft-fail); fi
+          code=0
+          docker run --rm -v "$PWD:/repo:ro" -w /repo -e LOG_LEVEL=ERROR \
+            bridgecrew/checkov@sha256:1c5f618d66e66483f015ece1beded362239ab77ac9de6841a3c89c44b2dadfb3 \
+            "${options[@]}" > "$RUNNER_TEMP/checkov.txt" || code=$?
+          cat "$RUNNER_TEMP/checkov.txt"
+          { echo '### Checkov'; echo '```'; cat "$RUNNER_TEMP/checkov.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

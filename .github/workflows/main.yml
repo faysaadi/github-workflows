@@ -1,0 +1,22 @@
+name: Release main
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs again here, so that a direct push to main can't release a broken workflow.
+  lint:
+    uses: ./.github/workflows/actionlint.yml
+
+  # Releases a new version when one of the reusable workflows changed.
+  release:
+    needs: lint
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      paths: .github/workflows/terraform-*.yml .github/workflows/actionlint.yml .github/workflows/release.yml
