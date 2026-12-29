@@ -9,10 +9,6 @@ on:
         description: Folders with Terraform code to check. Separate them with spaces
         type: string
         default: .
-      checkov_blocks:
-        description: Fail when Checkov finds something. By default it only reports
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -63,15 +59,11 @@ jobs:
 
       - name: Checkov 3.4.20
         if: ${{ !cancelled() }}
-        env:
-          SOFT_FAIL: ${{ !inputs.checkov_blocks }}
         run: |
-          options=(--directory . --framework terraform --compact --quiet)
-          if [ "$SOFT_FAIL" = true ]; then options+=(--soft-fail); fi
           code=0
           docker run --rm -v "$PWD:/repo:ro" -w /repo -e LOG_LEVEL=ERROR \
             bridgecrew/checkov@sha256:1c5f618d66e66483f015ece1beded362239ab77ac9de6841a3c89c44b2dadfb3 \
-            "${options[@]}" > "$RUNNER_TEMP/checkov.txt" || code=$?
+            --directory . --framework terraform --compact --quiet > "$RUNNER_TEMP/checkov.txt" || code=$?
           cat "$RUNNER_TEMP/checkov.txt"
           { echo '### Checkov'; echo '```'; cat "$RUNNER_TEMP/checkov.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
