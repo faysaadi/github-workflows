@@ -1,4 +1,4 @@
-[![Release main](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml/badge.svg)](https://github.com/faysaadi/github-workflows/actions/workflows/release.yml)
+[![Release main](https://github.com/tech4life-labs/github-workflows/actions/workflows/release.yml/badge.svg)](https://github.com/tech4life-labs/github-workflows/actions/workflows/release.yml)
 
 # github-workflows
 
@@ -65,7 +65,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: faysaadi/github-workflows/.github/workflows/github-release.yml@v1.0.2
+    uses: tech4life-labs/github-workflows/.github/workflows/github-release.yml@v1.0.2
     with:
       paths: "*.tf" # optional, only release when these changed. Everything by default
 ```
